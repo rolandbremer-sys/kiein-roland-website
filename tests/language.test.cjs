@@ -6,14 +6,14 @@ const html=fs.readFileSync('index.html','utf8');
 const code=fs.readFileSync('script.js','utf8');
 const keys=[...new Set([...html.matchAll(/data-i="([^"]+)"/g)].map(x=>x[1]))];
 function page(storage={},browser='cs-CZ',search='') {
- const nodes=keys.map(k=>({dataset:{i:k},textContent:''}));
+ const nodes=keys.map(k=>({dataset:{i:k},textContent:'',...(k==='openApp'?{tagName:'A',href:'https://kiein-roland-monteurbericht.roland-bremer.chatgpt.site/'}:{})}));
  const els={lang:{value:'de',addEventListener(ev,fn){this.change=fn}},
  runDemo:{addEventListener(ev,fn){this.click=fn}},
  scenarioSelect:{value:'door'},demoResult:{textContent:'',dataset:{}},
  year:{textContent:''}};
  const document={documentElement:{lang:'de'},querySelectorAll(){return nodes},getElementById(id){return els[id]},addEventListener(ev,fn){if(ev==='DOMContentLoaded')this.ready=fn}};
  const localStorage={getItem(k){return storage[k]??null},setItem(k,v){storage[k]=v}};
- const context={document,localStorage,navigator:{language:browser},location:{search},URLSearchParams,Date,console};
+ const context={document,localStorage,navigator:{language:browser},location:{search},URL,URLSearchParams,Date,console};
  vm.createContext(context);vm.runInContext(code,context);document.ready();
  return {context,document,els,nodes,storage};
 }
@@ -59,6 +59,15 @@ test('field report app link resolves to the official Sites origin and is transla
  assert.match(html,/href="https:\/\/kiein-roland-monteurbericht\.roland-bremer\.chatgpt\.site\/" data-i="openApp"/);
  for(const [lang,label] of [['de','Monteurbericht öffnen'],['cs','Otevřít montážní protokol'],['en','Open field report app']]){
   const view=page({},lang);
-  assert.equal(view.nodes.find(node=>node.dataset.i==='openApp').textContent,label);
+  const appLink=view.nodes.find(node=>node.dataset.i==='openApp');
+  assert.equal(appLink.textContent,label);
+  assert.equal(new URL(appLink.href).searchParams.get('lang'),lang);
+ }
+});
+
+test('company enquiries and existing support and legal routes remain available before checkout',()=>{
+ assert.match(html,/href="mailto:avatecaufzuege@gmail.com\?subject=KIein%20Roland%20B2B" data-i="teamInquiry"/);
+ for(const [path,key] of [['kontakt','supportLink'],['impressum','imprintLink'],['datenschutz','privacyLink']]){
+  assert.ok(html.includes('https://kiein-roland-monteurbericht.roland-bremer.chatgpt.site/'+path+'" data-i="'+key+'"'));
  }
 });
