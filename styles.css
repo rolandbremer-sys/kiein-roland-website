@@ -19,3 +19,7 @@
 .inquiry-link { display: block; color: #8c1923; background: #fbecef; }
 .inquiry-link:hover { text-decoration: underline; }
 :focus-visible { outline-color: var(--brand-accent); }
+.price .team-period { min-height: 0; margin-bottom: 6px; font-size: .875rem; }
+.team-tiers { list-style: none; padding: 0; margin: 0 0 16px; }
+.team-tiers li { display: flex; justify-content: space-between; gap: 12px; padding: 6px 0; border-top: 1px solid var(--line); }
+.team-tiers li strong { white-space: nowrap; }

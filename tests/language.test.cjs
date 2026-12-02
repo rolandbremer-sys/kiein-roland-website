@@ -71,3 +71,13 @@ test('company enquiries and existing support and legal routes remain available b
   assert.ok(html.includes('https://kiein-roland-monteurbericht.roland-bremer.chatgpt.site/'+path+'" data-i="'+key+'"'));
  }
 });
+
+test('the planned company catalogue matches the existing workplace tiers',()=>{
+ for(const [seats,price] of [[5,89],[10,159],[20,289],[50,649]]) {
+  assert.ok(html.includes('data-i="seats'+seats+'">Bis '+seats+' Arbeitsplätze</span><strong>'+price+' €'));
+  for(const lang of ['de','cs','en']) {
+   const node=page({},lang).nodes.find(node=>node.dataset.i==='seats'+seats);
+   assert.match(node.textContent,new RegExp('\\b'+seats+'\\b'));
+  }
+ }
+});
