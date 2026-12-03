@@ -79,7 +79,7 @@ const pricing = html.match(/<section\b[^>]*\bid="pricing">([\s\S]*?)<\/section>/
 
 test('approved net EUR prices and recurring intervals are consistent across all language views', () => {
   const approvedPlans = [
-    ['test', 2, 'week'],
+    ['test', 2, 'once'],
     ['solo', 20, 'month'],
     ['team-5', 89, 'month'],
     ['team-10', 159, 'month'],
@@ -92,20 +92,20 @@ test('approved net EUR prices and recurring intervals are consistent across all 
   ];
   const cards = [...pricing.matchAll(/<article class="price" data-plan="([^"]+)">([\s\S]*?)<\/article>/g)];
   const displayedPlans = cards.map(([, plan, card]) => {
-    const [, amount, interval] = card.match(/class="amount">(\d+) € <small data-i="(week|month)">/);
+    const [, amount, interval] = card.match(/class="amount">(\d+) € <small data-i="(once|month)">/);
     return [plan, Number(amount), interval];
   });
   assert.deepEqual(displayedPlans, approvedPlans);
   const disclosures = {
-    de: [/EUR netto/, /Wochenabo.*jede Woche.*gekündigt/, '/ Woche', '/ Monat'],
-    cs: [/EUR bez DPH/, /předplatné.*každý týden.*zrušení/, '/ týden', '/ měsíc'],
-    en: [/EUR, exclusive of applicable VAT/, /subscription.*every week.*canceled/, '/ week', '/ month'],
+    de: [/EUR netto/, /Einmalzahlung.*7 Tage.*Keine automatische Verlängerung/, '/ einmalig', '/ Monat'],
+    cs: [/EUR bez DPH/, /Jednorázová platba.*7 dní.*Bez automatického prodloužení/, '/ jednorázově', '/ měsíc'],
+    en: [/EUR, exclusive of applicable VAT/, /One-time payment.*7 days.*No automatic renewal/, '/ one-time', '/ month'],
   };
-  for (const [language, [tax, renewal, week, month]] of Object.entries(disclosures)) {
+  for (const [language, [tax, renewal, once, month]] of Object.entries(disclosures)) {
     const localized = Object.fromEntries(page({}, language).nodes.map(node => [node.dataset.i, node.textContent]));
     assert.match(localized.pricingText, tax);
     assert.match(localized.testDesc, renewal);
-    assert.equal(localized.week, week);
+    assert.equal(localized.once, once);
     assert.equal(localized.month, month);
     assert.match(localized.soloDesc, /^1 /);
     assert.match(localized.pricingFine, /50.*250/);
