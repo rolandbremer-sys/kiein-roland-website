@@ -5,15 +5,17 @@ const vm=require('node:vm');
 const html=fs.readFileSync('index.html','utf8');
 const code=fs.readFileSync('script.js','utf8');
 const keys=[...new Set([...html.matchAll(/data-i="([^"]+)"/g)].map(x=>x[1]))];
-function page(storage={},browser='cs-CZ',search='') {
+function page(storage={},browser='cs-CZ',search='',denyStorage=false) {
  const nodes=keys.map(k=>({dataset:{i:k},textContent:'',...(k==='openApp'?{tagName:'A',href:'https://kiein-roland-monteurbericht.roland-bremer.chatgpt.site/'}:{})}));
  const els={lang:{value:'de',addEventListener(ev,fn){this.change=fn}},
  runDemo:{addEventListener(ev,fn){this.click=fn}},
  scenarioSelect:{value:'door'},demoResult:{textContent:'',dataset:{}},
  year:{textContent:''}};
- const document={documentElement:{lang:'de'},querySelectorAll(){return nodes},getElementById(id){return els[id]},addEventListener(ev,fn){if(ev==='DOMContentLoaded')this.ready=fn}};
- const localStorage={getItem(k){return storage[k]??null},setItem(k,v){storage[k]=v}};
- const context={document,localStorage,navigator:{language:browser},location:{search},URL,URLSearchParams,Date,console};
+ const document={documentElement:{lang:'de'},querySelectorAll(selector){return selector==='[data-i]'?nodes:[]},getElementById(id){return els[id]},addEventListener(ev,fn){if(ev==='DOMContentLoaded')this.ready=fn}};
+ const localStorage={getItem(k){if(denyStorage) throw Error('denied'); return storage[k]??null},setItem(k,v){if(denyStorage) throw Error('denied'); storage[k]=v}};
+ const location=new URL('/kiein-roland-website/'+search,'https://preview.example');
+ const history={state:null,replaceState(_state,_title,url){location.href=String(url)}};
+ const context={document,localStorage,navigator:{language:browser},location,history,URL,URLSearchParams,Date,console};
  vm.createContext(context);vm.runInContext(code,context);document.ready();
  return {context,document,els,nodes,storage};
 }
@@ -49,6 +51,19 @@ test('storage denied does not crash',()=>{
  Object.defineProperty(p.context,'localStorage',{value:{getItem(){throw Error('denied')},setItem(){throw Error('denied')}}});
  assert.doesNotThrow(()=>vm.runInContext("setLanguage('cs')",p.context));
 });
+test('when storage throws, a valid selection survives via URL without dropping query or fragment',()=>{
+ const first=page({},'de-DE','?lang=de&source=preview#pricing',true);
+ first.els.lang.value='cs';
+ first.els.lang.change();
+ assert.equal(first.context.location.search,'?lang=cs&source=preview');
+ assert.equal(first.context.location.hash,'#pricing');
+ const next=page({},'de-DE',first.context.location.search+first.context.location.hash,true);
+ assert.equal(next.els.lang.value,'cs');
+ next.els.lang.value='xx';
+ next.els.lang.change();
+ assert.equal(next.context.location.search,'?lang=cs&source=preview');
+ assert.equal(next.document.documentElement.lang,'cs');
+});
 test('invalid change cannot override selected language',()=>{
  const p=page({},'cs-CZ');
  assert.equal(vm.runInContext("setLanguage('ru')",p.context),false);
@@ -74,9 +89,9 @@ test('company enquiries and existing support and legal routes remain available b
 
 const pricing = html.match(/<section\b[^>]*\bid="pricing">([\s\S]*?)<\/section>/)[1];
 
-test('approved net EUR prices and recurring intervals are consistent across all language views', () => {
+test('net EUR preview separates one-time access and monthly plans; labels are consistent across all language views', () => {
   const approvedPlans = [
-    ['test', 2, 'week'],
+    ['test', 2, 'sevenDays'],
     ['solo', 20, 'month'],
     ['team-5', 89, 'month'],
     ['team-10', 159, 'month'],
@@ -89,20 +104,22 @@ test('approved net EUR prices and recurring intervals are consistent across all 
   ];
   const cards = [...pricing.matchAll(/<article class="price" data-plan="([^"]+)">([\s\S]*?)<\/article>/g)];
   const displayedPlans = cards.map(([, plan, card]) => {
-    const [, amount, interval] = card.match(/class="amount">(\d+) € <small data-i="(week|month)">/);
+    const [, amount, interval] = card.match(/class="amount">(\d+) € <small data-i="(sevenDays|month)">/);
     return [plan, Number(amount), interval];
   });
   assert.deepEqual(displayedPlans, approvedPlans);
+  assert.match(cards[0][2], /Einmaliger Zugang für 7 Tage\. Keine automatische Verlängerung\./);
   const disclosures = {
-    de: [/EUR netto/, /Wochenabo.*jede Woche.*gekündigt/, '/ Woche', '/ Monat'],
-    cs: [/EUR bez DPH/, /předplatné.*každý týden.*zrušení/, '/ týden', '/ měsíc'],
-    en: [/EUR, exclusive of applicable VAT/, /subscription.*every week.*canceled/, '/ week', '/ month'],
+    de: [/EUR netto/, /Einmaliger Zugang.*Keine automatische Verlängerung/, 'für 7 Tage', '/ Monat'],
+    cs: [/EUR bez DPH/, /Jednorázový přístup.*Bez automatického prodloužení/, 'na 7 dní', '/ měsíc'],
+    en: [/EUR, exclusive of applicable VAT/, /One-time access.*No automatic renewal/, 'for 7 days', '/ month'],
   };
-  for (const [language, [tax, renewal, week, month]] of Object.entries(disclosures)) {
+  for (const [language, [tax, oneTime, sevenDays, month]] of Object.entries(disclosures)) {
     const localized = Object.fromEntries(page({}, language).nodes.map(node => [node.dataset.i, node.textContent]));
     assert.match(localized.pricingText, tax);
-    assert.match(localized.testDesc, renewal);
-    assert.equal(localized.week, week);
+    assert.match(localized.testDesc, oneTime);
+    assert.equal(localized.sevenDays, sevenDays);
+    assert.doesNotMatch(localized.testDesc, /Wochenabo|předplatné|subscription/i);
     assert.equal(localized.month, month);
     assert.match(localized.soloDesc, /^1 /);
     assert.match(localized.pricingFine, /50.*250/);
