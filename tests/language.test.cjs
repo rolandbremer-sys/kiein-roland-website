@@ -74,9 +74,9 @@ test('company enquiries and existing support and legal routes remain available b
 
 const pricing = html.match(/<section\b[^>]*\bid="pricing">([\s\S]*?)<\/section>/)[1];
 
-test('approved net EUR prices and recurring intervals are consistent across all language views', () => {
+test('net EUR preview separates one-time access and monthly plans; labels are consistent across all language views', () => {
   const approvedPlans = [
-    ['test', 2, 'week'],
+    ['test', 2, 'sevenDays'],
     ['solo', 20, 'month'],
     ['team-5', 89, 'month'],
     ['team-10', 159, 'month'],
@@ -89,20 +89,22 @@ test('approved net EUR prices and recurring intervals are consistent across all 
   ];
   const cards = [...pricing.matchAll(/<article class="price" data-plan="([^"]+)">([\s\S]*?)<\/article>/g)];
   const displayedPlans = cards.map(([, plan, card]) => {
-    const [, amount, interval] = card.match(/class="amount">(\d+) € <small data-i="(week|month)">/);
+    const [, amount, interval] = card.match(/class="amount">(\d+) € <small data-i="(sevenDays|month)">/);
     return [plan, Number(amount), interval];
   });
   assert.deepEqual(displayedPlans, approvedPlans);
+  assert.match(cards[0][2], /Einmaliger Zugang für 7 Tage\. Keine automatische Verlängerung\./);
   const disclosures = {
-    de: [/EUR netto/, /Wochenabo.*jede Woche.*gekündigt/, '/ Woche', '/ Monat'],
-    cs: [/EUR bez DPH/, /předplatné.*každý týden.*zrušení/, '/ týden', '/ měsíc'],
-    en: [/EUR, exclusive of applicable VAT/, /subscription.*every week.*canceled/, '/ week', '/ month'],
+    de: [/EUR netto/, /Einmaliger Zugang.*Keine automatische Verlängerung/, 'für 7 Tage', '/ Monat'],
+    cs: [/EUR bez DPH/, /Jednorázový přístup.*Bez automatického prodloužení/, 'na 7 dní', '/ měsíc'],
+    en: [/EUR, exclusive of applicable VAT/, /One-time access.*No automatic renewal/, 'for 7 days', '/ month'],
   };
-  for (const [language, [tax, renewal, week, month]] of Object.entries(disclosures)) {
+  for (const [language, [tax, oneTime, sevenDays, month]] of Object.entries(disclosures)) {
     const localized = Object.fromEntries(page({}, language).nodes.map(node => [node.dataset.i, node.textContent]));
     assert.match(localized.pricingText, tax);
-    assert.match(localized.testDesc, renewal);
-    assert.equal(localized.week, week);
+    assert.match(localized.testDesc, oneTime);
+    assert.equal(localized.sevenDays, sevenDays);
+    assert.doesNotMatch(localized.testDesc, /Wochenabo|předplatné|subscription/i);
     assert.equal(localized.month, month);
     assert.match(localized.soloDesc, /^1 /);
     assert.match(localized.pricingFine, /50.*250/);
