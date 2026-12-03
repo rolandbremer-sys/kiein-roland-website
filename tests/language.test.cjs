@@ -72,12 +72,46 @@ test('company enquiries and existing support and legal routes remain available b
  }
 });
 
-test('the planned company catalogue matches the existing workplace tiers',()=>{
- for(const [seats,price] of [[5,89],[10,159],[20,289],[50,649]]) {
-  assert.ok(html.includes('data-i="seats'+seats+'">Bis '+seats+' Arbeitsplätze</span><strong>'+price+' €'));
-  for(const lang of ['de','cs','en']) {
-   const node=page({},lang).nodes.find(node=>node.dataset.i==='seats'+seats);
-   assert.match(node.textContent,new RegExp('\\b'+seats+'\\b'));
+const pricing = html.match(/<section\b[^>]*\bid="pricing">([\s\S]*?)<\/section>/)[1];
+
+test('approved net EUR prices and recurring intervals are consistent across all language views', () => {
+  const approvedPlans = [
+    ['test', 2, 'week'],
+    ['solo', 20, 'month'],
+    ['team-5', 89, 'month'],
+    ['team-10', 159, 'month'],
+    ['team-20', 289, 'month'],
+    ['business-50', 649, 'month'],
+    ['owner-start', 29, 'month'],
+    ['owner-25', 99, 'month'],
+    ['owner-100', 299, 'month'],
+    ['owner-250', 599, 'month'],
+  ];
+  const cards = [...pricing.matchAll(/<article class="price" data-plan="([^"]+)">([\s\S]*?)<\/article>/g)];
+  const displayedPlans = cards.map(([, plan, card]) => {
+    const [, amount, interval] = card.match(/class="amount">(\d+) € <small data-i="(week|month)">/);
+    return [plan, Number(amount), interval];
+  });
+  assert.deepEqual(displayedPlans, approvedPlans);
+  const disclosures = {
+    de: [/EUR netto/, /Wochenabo.*jede Woche.*gekündigt/, '/ Woche', '/ Monat'],
+    cs: [/EUR bez DPH/, /předplatné.*každý týden.*zrušení/, '/ týden', '/ měsíc'],
+    en: [/EUR, exclusive of applicable VAT/, /subscription.*every week.*canceled/, '/ week', '/ month'],
+  };
+  for (const [language, [tax, renewal, week, month]] of Object.entries(disclosures)) {
+    const localized = Object.fromEntries(page({}, language).nodes.map(node => [node.dataset.i, node.textContent]));
+    assert.match(localized.pricingText, tax);
+    assert.match(localized.testDesc, renewal);
+    assert.equal(localized.week, week);
+    assert.equal(localized.month, month);
+    assert.match(localized.soloDesc, /^1 /);
+    assert.match(localized.pricingFine, /50.*250/);
   }
- }
+});
+
+test('pricing offers only the existing enquiry, with no checkout actions or payment identifiers', () => {
+  const links = [...pricing.matchAll(/<a\b[^>]*href="([^"]+)"/g)].map(([, href]) => href);
+  assert.deepEqual(links, ['mailto:avatecaufzuege@gmail.com?subject=KIein%20Roland%20B2B']);
+  assert.doesNotMatch(pricing, /<(?:form|button|iframe)\b/i);
+  assert.doesNotMatch(html + code, /buy\.stripe\.com|checkout\.stripe\.com|price_[a-z0-9]+/i);
 });

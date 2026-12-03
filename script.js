@@ -19,6 +19,68 @@ const outcomes = {
   en:{door:"Door event recorded. Cause unverified. Verify equipment identity and approved documentation before any real diagnosis.",stale:"Outdated information. No reliable diagnosis possible without current verified evidence.",identity:"Unknown controller revision: STOP. No diagram or diagnostic instruction without verified identity.",normal:"Simulated status recorded. This does not establish safe operation."},
   cs:{door:"Událost dveří zaznamenána. Příčina nepotvrzena. Před skutečnou diagnostikou ověřte identitu zařízení a dokumentaci.",stale:"Zastaralé informace. Bez aktuálních ověřených podkladů nelze stanovit diagnózu.",identity:"Neznámá revize řízení: STOP. Bez ověřené identity nelze poskytovat pokyny.",normal:"Simulovaný stav zaznamenán. Nejde o potvrzení bezpečného provozu."}
 };
+// Reuse the reviewed plan wording from pricing preview PR #6.
+Object.assign(copy.de, {
+  pricingTitle: "Tarife",
+  pricingText: "Alle Preise in EUR netto, zuzüglich gegebenenfalls anfallender Umsatzsteuer. Buchung erst nach Produktfreigabe.",
+  servicePricing: "Für Monteure und Servicefirmen",
+  operatorPricing: "Für Betreiber und Hausverwaltungen",
+  pricingFine: "Enterprise-Tarife für mehr als 50 Monteure und Portfolios mit mehr als 250 Aufzügen auf Anfrage.",
+  testPlan: "Testzugang",
+  week: "/ Woche",
+  month: "/ Monat",
+  testDesc: "Das Wochenabo verlängert sich jede Woche, bis es gekündigt wird.",
+  soloDesc: "1 benannter Monteur mit einem Konto für Handy und Laptop.",
+  team5Desc: "Bis zu 5 benannte Monteure.",
+  team10Desc: "Bis zu 10 benannte Monteure.",
+  team20Desc: "Bis zu 20 benannte Monteure.",
+  business50Desc: "Bis zu 50 benannte Monteure.",
+  ownerStartDesc: "Bis zu 5 Aufzüge.",
+  owner25Desc: "Bis zu 25 Aufzüge.",
+  owner100Desc: "Bis zu 100 Aufzüge.",
+  owner250Desc: "Bis zu 250 Aufzüge.",
+});
+Object.assign(copy.cs, {
+  pricingTitle: "Tarify",
+  pricingText: "Všechny ceny jsou v EUR bez DPH. Objednávky budou možné po schválení produktu.",
+  servicePricing: "Pro techniky a servisní firmy",
+  operatorPricing: "Pro provozovatele a správce budov",
+  pricingFine: "Podnikové tarify pro více než 50 techniků a portfolia s více než 250 výtahy na vyžádání.",
+  testPlan: "Zkušební přístup",
+  week: "/ týden",
+  month: "/ měsíc",
+  testDesc: "Týdenní předplatné se obnovuje každý týden až do zrušení.",
+  soloDesc: "1 jmenovaný technik s jedním účtem pro telefon i notebook.",
+  team5Desc: "Až 5 jmenovaných techniků.",
+  team10Desc: "Až 10 jmenovaných techniků.",
+  team20Desc: "Až 20 jmenovaných techniků.",
+  business50Desc: "Až 50 jmenovaných techniků.",
+  ownerStartDesc: "Až 5 výtahů.",
+  owner25Desc: "Až 25 výtahů.",
+  owner100Desc: "Až 100 výtahů.",
+  owner250Desc: "Až 250 výtahů.",
+});
+Object.assign(copy.en, {
+  pricingTitle: "Plans and pricing",
+  pricingText: "All prices are in EUR, exclusive of applicable VAT. Booking will open after product approval.",
+  servicePricing: "For technicians and service companies",
+  operatorPricing: "For operators and property managers",
+  pricingFine: "Enterprise plans for over 50 technicians and portfolios of over 250 elevators are available on request.",
+  testPlan: "Trial access",
+  week: "/ week",
+  month: "/ month",
+  testDesc: "The weekly subscription renews every week until canceled.",
+  soloDesc: "1 named technician with one account for a phone and laptop.",
+  team5Desc: "Up to 5 named technicians.",
+  team10Desc: "Up to 10 named technicians.",
+  team20Desc: "Up to 20 named technicians.",
+  business50Desc: "Up to 50 named technicians.",
+  ownerStartDesc: "Up to 5 elevators.",
+  owner25Desc: "Up to 25 elevators.",
+  owner100Desc: "Up to 100 elevators.",
+  owner250Desc: "Up to 250 elevators.",
+});
+
 const LANGUAGE_KEY="kiein-roland-language-v1";
 function selectedLanguage() {
   try {
