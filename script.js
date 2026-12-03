@@ -81,6 +81,12 @@ Object.assign(copy.en, {
   owner250Desc: "Up to 250 elevators.",
 });
 
+const accessibleLabels = {
+  de: { brandHome: "KIein Roland Startseite", mainNavigation: "Hauptnavigation", selectLanguage: "Sprache auswählen" },
+  cs: { brandHome: "Úvodní stránka KIein Roland", mainNavigation: "Hlavní navigace", selectLanguage: "Vyberte jazyk" },
+  en: { brandHome: "KIein Roland home", mainNavigation: "Main navigation", selectLanguage: "Choose a language" },
+};
+
 const LANGUAGE_KEY="kiein-roland-language-v1";
 function selectedLanguage() {
   try {
@@ -105,6 +111,9 @@ function setLanguage(lang) {
       el.href=url.href;
     }
   });
+  document.querySelectorAll("[data-i-aria]").forEach(el=>{
+    el.setAttribute("aria-label",accessibleLabels[lang][el.dataset.iAria]);
+  });
   const picker=document.getElementById("lang");
   if(picker) picker.value=lang;
   try { localStorage.setItem(LANGUAGE_KEY,lang); } catch (_) { /* private mode */ }
@@ -116,7 +125,14 @@ function setLanguage(lang) {
 }
 document.addEventListener("DOMContentLoaded",()=>{
   const picker=document.getElementById("lang");
-  if(picker) picker.addEventListener("change",()=>setLanguage(picker.value));
+  if(picker) picker.addEventListener("change",()=>{
+    if(!setLanguage(picker.value)) return;
+    try {
+      const url=new URL(location.href);
+      url.searchParams.set("lang",picker.value);
+      history.replaceState(history.state,"",url);
+    } catch (_) { /* history unavailable: keep the current in-page selection */ }
+  });
   setLanguage(selectedLanguage());
   const run=document.getElementById("runDemo");
   if(run) run.addEventListener("click",()=>{
