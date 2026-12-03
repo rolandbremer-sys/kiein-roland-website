@@ -97,15 +97,15 @@ test('approved net EUR prices and recurring intervals are consistent across all 
   });
   assert.deepEqual(displayedPlans, approvedPlans);
   const disclosures = {
-    de: [/EUR netto/, /Einmalzahlung.*7 Tage.*Keine automatische Verlängerung/, '/ Woche', '/ Monat'],
-    cs: [/EUR bez DPH/, /Jednorázová platba.*7 dní.*Bez automatického prodloužení/, '/ týden', '/ měsíc'],
-    en: [/EUR, exclusive of applicable VAT/, /One-time payment.*7 days.*No automatic renewal/, '/ week', '/ month'],
+    de: [/EUR netto/, /Einmalzahlung.*7 Tage.*Keine automatische Verlängerung/, '/ einmalig', '/ Monat'],
+    cs: [/EUR bez DPH/, /Jednorázová platba.*7 dní.*Bez automatického prodloužení/, '/ jednorázově', '/ měsíc'],
+    en: [/EUR, exclusive of applicable VAT/, /One-time payment.*7 days.*No automatic renewal/, '/ one-time', '/ month'],
   };
-  for (const [language, [tax, renewal, week, month]] of Object.entries(disclosures)) {
+  for (const [language, [tax, renewal, once, month]] of Object.entries(disclosures)) {
     const localized = Object.fromEntries(page({}, language).nodes.map(node => [node.dataset.i, node.textContent]));
     assert.match(localized.pricingText, tax);
     assert.match(localized.testDesc, renewal);
-    assert.equal(localized.week, week);
+    assert.equal(localized.once, once);
     assert.equal(localized.month, month);
     assert.match(localized.soloDesc, /^1 /);
     assert.match(localized.pricingFine, /50.*250/);
